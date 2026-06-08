@@ -16,7 +16,9 @@ object BaiduTranslateOnline {
 
     @JsonIgnoreProperties(ignoreUnknown = true)
     data class BaiduResponse(
-        val trans_result: List<BaiduResult>?
+        val trans_result: List<BaiduResult>?,
+        val error_code: String? = null,
+        val error_msg: String? = null
     )
 
     @JsonIgnoreProperties(ignoreUnknown = true)
