@@ -80,9 +80,9 @@ object YoudaoTranslateOnline {
             val salt = java.util.UUID.randomUUID().toString()
             val sign = generateSignature(appId, text, salt, curtime, appSecret)
 
-            val response = MainActivity.app.get(
+            val response = MainActivity.app.post(
                 url = baseUrl,
-                params = mapOf(
+                data = mapOf(
                     "from" to from,
                     "to" to to,
                     "signType" to "v3",
