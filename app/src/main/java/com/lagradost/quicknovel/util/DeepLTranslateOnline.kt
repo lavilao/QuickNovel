@@ -108,8 +108,8 @@ object DeepLTranslateOnline {
             )
             
             val json = response.parsed<Map<String, Any>>()
-            val limit = json["character_limit"] as? Long ?: return null
-            val count = json["character_count"] as? Long ?: return null
+            val limit = (json["character_limit"] as? Number)?.toLong() ?: return null
+            val count = (json["character_count"] as? Number)?.toLong() ?: return null
             val left = limit - count
             
             "$limit total, $count used, $left left"
