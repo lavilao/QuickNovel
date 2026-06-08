@@ -1,37 +1,36 @@
 package com.lagradost.quicknovel.util
 
-import com.fasterxml.jackson.annotation.JsonFormat
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties
 import com.lagradost.quicknovel.MainActivity
-import kotlin.math.pow
-import android.net.Uri
 import com.lagradost.quicknovel.mvvm.logError
 import kotlinx.coroutines.delay
+import kotlin.math.pow
 
-@JsonIgnoreProperties(ignoreUnknown = true)
-@JsonFormat(shape = JsonFormat.Shape.ARRAY)
-data class GoogleTranslationResponse(
-    val sentences: List<GoogleSentence>,
-    val extra: Any? = null,
-    val language: String? = null
-)
-
-@JsonIgnoreProperties(ignoreUnknown = true)
-@JsonFormat(shape = JsonFormat.Shape.ARRAY)
-data class GoogleSentence(
-    val trans: String,
-    val orig: String,
-    val translit: String? = null,
-    val srcTranslit: String? = null
-)
-
+/**
+ * Google Translate Engine (New Endpoint)
+ * Based on https://github.com/bookfere/Ebook-Translator-Calibre-Plugin
+ * Uses the new translate-pa.googleapis.com endpoint
+ */
 object GoogleTranslateOnline {
 
-    private const val baseUrl = "https://translate.googleapis.com/translate_a/single?client=gtx&sl="
+    private const val baseUrl = "https://translate-pa.googleapis.com/v1/translate"
+    private const val apiKey = "AIzaSyDLEeFI5OtFBwYBIoK_jj5m32rZK5CkCXA"
     private const val paragraphsSeparator = "\nXQZX\n"
-    private const val charsLimit = 2000
+    private const val charsLimit = 1800
     private val paragraphsSeparatorRegex = Regex("\\n?XQZX\\n?")
 
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    data class GoogleNewResponse(
+        val translation: String?
+    )
+
+    /**
+     * Translate using Google's new free API endpoint
+     * @param paragraphs List of text paragraphs to translate
+     * @param from Source language code (e.g., "en", "de", "es")
+     * @param to Target language code (e.g., "en", "de", "es")
+     * @param loading Callback for progress updates
+     */
     suspend fun onlineTranslate(
         paragraphs: List<String>,
         from: String,
@@ -40,99 +39,55 @@ object GoogleTranslateOnline {
     ): List<String> {
         if (paragraphs.isEmpty()) return emptyList()
 
-        val chunks = paragraphs.chunkByLimit()
-        val translatedChunks = chunks.mapIndexed { i, chunk ->
-            loading.invoke(i, chunks.size)
-            translateChunk(chunk, from, to)
+        return paragraphs.mapIndexed { i, paragraph ->
+            loading.invoke(i, paragraphs.size)
+            translateParagraph(paragraph, from, to)
         }
-
-        return translatedChunks.flatMap { it.split(paragraphsSeparatorRegex) }
     }
 
-    private suspend fun callGoogleTranslateApi(text: String, from: String, to: String) =
-        MainActivity
-            .app
-            .get("$baseUrl$from&tl=$to&dt=t&q=${Uri.encode(text)}")
-            .parsed<GoogleTranslationResponse>()
-
-
-
-    private suspend fun translateChunk(
+    private suspend fun translateParagraph(
         text: String,
         from: String,
         to: String,
-        retry: Boolean = false
+        retry: Int = 0
     ): String {
-
-        var retryNumber = 0
-        val maxRetry = 3
-
-        while (retryNumber < maxRetry) {
-            try {
-                val response = callGoogleTranslateApi(text, from, to)
-                val translatedSentences = response.sentences.map { sentence ->
-
-                    val trans = sentence.trans
-                    val orig = sentence.orig
-
-                    val failed = trans == orig &&
-                            orig.any { it.isLetter() } &&
-                            orig.split(" ").size >= 3
-
-                    if (failed && !retry) {
-                        translateChunk(orig, from, to, true)
-                    } else {
-                        trans
-                    }
-                }
-
-                return translatedSentences.joinToString("")
-
-            } catch (t: Throwable) {
-                logError(t)
-
-                if (t is java.net.UnknownHostException) throw t
-
-                retryNumber++
-
-                if (retryNumber >= maxRetry) throw t
-
-                delay(500L * (2.0.pow(retryNumber).toLong()))
+        try {
+            val maxRetries = 3
+            
+            val queryParams = buildMap {
+                put("params.client", "gtx")
+                put("query.source_language", from.uppercase())
+                put("query.target_language", to.uppercase())
+                put("query.display_language", "en-US")
+                put("data_types", "TRANSLATION")
+                put("key", apiKey)
+                put("query.text", text)
             }
+
+            val queryString = queryParams.entries.joinToString("&") { "${it.key}=${java.net.URLEncoder.encode(it.value, "UTF-8")}" }
+            val url = "$baseUrl?$queryString"
+
+            val headers = mapOf(
+                "Accept" to "*/*",
+                "Accept-Encoding" to "gzip, deflate, br",
+                "Accept-Language" to "en-US,en;q=0.9",
+                "Content-Type" to "application/x-www-form-urlencoded",
+                "User-Agent" to "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/133.0.0.0 Safari/537.36"
+            )
+
+            val response = MainActivity.app.get(url, headers).parsed<GoogleNewResponse>()
+
+            return response.translation ?: text
+
+        } catch (t: Throwable) {
+            logError(t)
+
+            if (retry < maxRetries - 1) {
+                delay(500L * (2.0.pow(retry).toLong()))
+                return translateParagraph(text, from, to, retry + 1)
+            }
+
+            throw t
         }
-
-        return "" //this never happens
-    }
-
-    private fun List<String>.chunkByLimit(): List<String> {
-        if (this.isEmpty()) return emptyList()
-        val combinedChunks = mutableListOf<String>()
-        var currentChunk = StringBuilder()
-
-        for (t in this) {
-            val text = t.trim().ifBlank { " " }.let {
-                it + paragraphsSeparator
-            }
-
-            if (text.length > charsLimit) {
-                if (currentChunk.isNotEmpty()) {
-                    combinedChunks.add(currentChunk.toString().removeSuffix(paragraphsSeparator))
-                    currentChunk = StringBuilder()
-                }
-                combinedChunks.add(text.removeSuffix(paragraphsSeparator))
-                continue
-            }
-
-            if (currentChunk.length + text.length > charsLimit) {
-                combinedChunks.add(currentChunk.toString().removeSuffix(paragraphsSeparator))
-                currentChunk = StringBuilder()
-            }
-            currentChunk.append(text)
-        }
-
-        if (currentChunk.isNotEmpty()) {
-            combinedChunks.add(currentChunk.toString().removeSuffix(paragraphsSeparator))
-        }
-        return combinedChunks
     }
 }
