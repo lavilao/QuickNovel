@@ -65,11 +65,15 @@ import com.lagradost.quicknovel.ui.toScroll
 import com.lagradost.quicknovel.ui.toUiText
 import com.lagradost.quicknovel.ui.txt
 import com.lagradost.quicknovel.util.Apis
+import com.lagradost.quicknovel.util.BaiduTranslateOnline
 import com.lagradost.quicknovel.util.CoilImagesPlugin
 import com.lagradost.quicknovel.util.CoilImagesPlugin.CoilStore
 import com.lagradost.quicknovel.util.Coroutines.ioSafe
 import com.lagradost.quicknovel.util.Coroutines.runOnMainThread
+import com.lagradost.quicknovel.util.DeepLTranslateOnline
 import com.lagradost.quicknovel.util.GoogleTranslateOnline
+import com.lagradost.quicknovel.util.MicrosoftEdgeTranslateOnline
+import com.lagradost.quicknovel.util.YoudaoTranslateOnline
 import com.lagradost.safefile.closeQuietly
 import io.noties.markwon.AbstractMarkwonPlugin
 import io.noties.markwon.Markwon
@@ -1924,6 +1928,14 @@ class ReadActivityViewModel : ViewModel() {
         mlUseOnlineTransaltionLive
     )
 
+    val mlTranslationEngineLive: MutableLiveData<String> = MutableLiveData("google")
+    var mlTranslationEngine by PreferenceDelegateLiveView(
+        EPUB_ML_TRANSLATION_ENGINE,
+        "google",
+        String::class,
+        mlTranslationEngineLive
+    )
+
     /*
    // Moved up to ensure correct initialization order. Having it lower caused a race condition  // where the default 'false' value was loaded before the actual saved preference.
     var mlSettings
@@ -1938,7 +1950,9 @@ class ReadActivityViewModel : ViewModel() {
         @JsonProperty("to")
         val to: String,
         @JsonProperty("useOnlineTranslation")
-        val useOnlineTranslation: Boolean = false
+        val useOnlineTranslation: Boolean = false,
+        @JsonProperty("translationEngine")
+        val translationEngine: String = "google"
     ) {
         companion object {
             val map = mapOf(

@@ -1,10 +1,68 @@
-*.iml
-.gradle
-/local.properties
+```
+# Kotlin/Android build artifacts
+*.class
+*.dex
+*.jar
+*.aar
+
+# Android specific
+/build/
+app/build/
+.gradle/
+local.properties
+
+# Dependencies
+libs/
+
+# IDE
 .idea/
-.DS_Store
-/build
-/captures
-.externalNativeBuild
-.cxx
-.kotlin/
+*.iml
+*.ipr
+*.iws
+
+# Compiled source
+*.o
+*.obj
+*.so
+*.a
+*.dll
+*.exe
+*.out
+
+# Logs
+*.log
+
+# Environment
+.env
+.env.local
+.env.*
+
+# Coverage reports
+coverage/
+htmlcov/
+.coverage
+
+# Compression
+*.zip
+*.gz
+*.tar
+*.tgz
+*.bz2
+*.xz
+*.7z
+*.rar
+*.zst
+*.lz4
+*.lzh
+*.cab
+*.arj
+*.rpm
+*.deb
+*.Z
+*.lz
+*.lzo
+*.tar.gz
+*.tar.bz2
+*.tar.xz
+*.tar.zst
+```
