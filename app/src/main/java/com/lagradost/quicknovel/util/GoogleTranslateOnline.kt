@@ -1,6 +1,5 @@
 package com.lagradost.quicknovel.util
 
-import com.fasterxml.jackson.annotation.JsonFormat
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties
 import com.lagradost.quicknovel.MainActivity
 import kotlin.math.pow
@@ -9,25 +8,14 @@ import com.lagradost.quicknovel.mvvm.logError
 import kotlinx.coroutines.delay
 
 @JsonIgnoreProperties(ignoreUnknown = true)
-@JsonFormat(shape = JsonFormat.Shape.ARRAY)
 data class GoogleTranslationResponse(
-    val sentences: List<GoogleSentence>,
-    val extra: Any? = null,
-    val language: String? = null
-)
-
-@JsonIgnoreProperties(ignoreUnknown = true)
-@JsonFormat(shape = JsonFormat.Shape.ARRAY)
-data class GoogleSentence(
-    val trans: String,
-    val orig: String,
-    val translit: String? = null,
-    val srcTranslit: String? = null
+    val translation: String
 )
 
 object GoogleTranslateOnline {
 
-    private const val baseUrl = "https://translate.googleapis.com/translate_a/single?client=gtx&sl="
+    private const val baseUrl = "https://translate-pa.googleapis.com/v1/translate"
+    private const val apiKey = "AIzaSyDLEeFI5OtFBwYBIoK_jj5m32rZK5CkCXA"
     private const val paragraphsSeparator = "\nXQZX\n"
     private const val charsLimit = 2000
     private val paragraphsSeparatorRegex = Regex("\\n?XQZX\\n?")
@@ -52,10 +40,17 @@ object GoogleTranslateOnline {
     private suspend fun callGoogleTranslateApi(text: String, from: String, to: String) =
         MainActivity
             .app
-            .get("$baseUrl$from&tl=$to&dt=t&q=${Uri.encode(text)}")
+            .get(
+                "$baseUrl?" +
+                "params.client=gtx" +
+                "&query.source_language=$from" +
+                "&query.target_language=$to" +
+                "&query.display_language=en-US" +
+                "&data_types=TRANSLATION" +
+                "&key=$apiKey" +
+                "&query.text=${Uri.encode(text)}"
+            )
             .parsed<GoogleTranslationResponse>()
-
-
 
     private suspend fun translateChunk(
         text: String,
@@ -63,31 +58,13 @@ object GoogleTranslateOnline {
         to: String,
         retry: Boolean = false
     ): String {
-
         var retryNumber = 0
         val maxRetry = 3
 
         while (retryNumber < maxRetry) {
             try {
                 val response = callGoogleTranslateApi(text, from, to)
-                val translatedSentences = response.sentences.map { sentence ->
-
-                    val trans = sentence.trans
-                    val orig = sentence.orig
-
-                    val failed = trans == orig &&
-                            orig.any { it.isLetter() } &&
-                            orig.split(" ").size >= 3
-
-                    if (failed && !retry) {
-                        translateChunk(orig, from, to, true)
-                    } else {
-                        trans
-                    }
-                }
-
-                return translatedSentences.joinToString("")
-
+                return response.translation
             } catch (t: Throwable) {
                 logError(t)
 
