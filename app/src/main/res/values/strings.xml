@@ -301,4 +301,17 @@
     <string name="more_spacing">More Spacing</string>
     <string name="less_spacing">Less Spacing</string>
     <string name="unable_to_inflate">UI was unable to be created correctly, this is a MAJOR BUG and should be reported immediately %s</string>
+
+    <string name="openai_translate_enabled_key" translatable="false">openai_translate_enabled</string>
+    <string name="openai_translate_url_key" translatable="false">openai_translate_url</string>
+    <string name="openai_translate_key_key" translatable="false">openai_translate_key</string>
+    <string name="openai_translate_model_key" translatable="false">openai_translate_model</string>
+    <string name="openai_translate_prompt_key" translatable="false">openai_translate_prompt</string>
+
+    <string name="openai_translate_settings">OpenAI Translate</string>
+    <string name="openai_translate_enabled">Enable OpenAI online translation</string>
+    <string name="openai_translate_url">API URL</string>
+    <string name="openai_translate_key">API Key</string>
+    <string name="openai_translate_model">Model</string>
+    <string name="openai_translate_prompt">System prompt</string>
 </resources>

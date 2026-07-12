@@ -70,6 +70,7 @@ import com.lagradost.quicknovel.util.CoilImagesPlugin.CoilStore
 import com.lagradost.quicknovel.util.Coroutines.ioSafe
 import com.lagradost.quicknovel.util.Coroutines.runOnMainThread
 import com.lagradost.quicknovel.util.GoogleTranslateOnline
+import com.lagradost.quicknovel.util.OpenAiTranslate
 import com.lagradost.safefile.closeQuietly
 import io.noties.markwon.AbstractMarkwonPlugin
 import io.noties.markwon.Markwon
@@ -1016,13 +1017,23 @@ class ReadActivityViewModel : ViewModel() {
 
             // --- Online mode ---
             if (currentSettings.useOnlineTranslation) {
-                translatedList = GoogleTranslateOnline.onlineTranslate(
+                translatedList = if (OpenAiTranslate.isEnabled()) {
+                    OpenAiTranslate.onlineTranslate(
                         spans.map { it.text.toString() },
                         currentSettings.from,
                         currentSettings.to
-                    ){ progress, total ->
+                    ) { progress, total ->
                         loading.invoke(Triple(spans[0].index, progress, total))
                     }
+                } else {
+                    GoogleTranslateOnline.onlineTranslate(
+                        spans.map { it.text.toString() },
+                        currentSettings.from,
+                        currentSettings.to
+                    ) { progress, total ->
+                        loading.invoke(Triple(spans[0].index, progress, total))
+                    }
+                }
 
             }
 

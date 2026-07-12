@@ -116,6 +116,34 @@
     </PreferenceCategory>
 
     <PreferenceCategory
+            android:key="openai_translate"
+            android:title="@string/openai_translate_settings"
+            app:isPreferenceVisible="true">
+        <SwitchPreferenceCompat
+                app:key="@string/openai_translate_enabled_key"
+                android:title="@string/openai_translate_enabled"
+                app:defaultValue="false" />
+        <EditTextPreference
+                app:key="@string/openai_translate_url_key"
+                android:title="@string/openai_translate_url"
+                android:summary="https://api.openai.com/v1/chat/completions"
+                app:useSimpleSummaryProvider="true" />
+        <EditTextPreference
+                app:key="@string/openai_translate_key_key"
+                android:title="@string/openai_translate_key"
+                app:useSimpleSummaryProvider="true" />
+        <EditTextPreference
+                app:key="@string/openai_translate_model_key"
+                android:title="@string/openai_translate_model"
+                android:summary="gpt-3.5-turbo"
+                app:useSimpleSummaryProvider="true" />
+        <EditTextPreference
+                app:key="@string/openai_translate_prompt_key"
+                android:title="@string/openai_translate_prompt"
+                app:useSimpleSummaryProvider="true" />
+    </PreferenceCategory>
+
+    <PreferenceCategory
             android:key="extra"
             android:title="@string/info"
             app:isPreferenceVisible="true">
